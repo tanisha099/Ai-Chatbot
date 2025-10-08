@@ -5,7 +5,15 @@ const { Server } = require("socket.io");
 const generateResponse = require("./src/service/ai.service")
 
 const httpServer = createServer(app);
-const io = new Server(httpServer, { /* options */ });
+const io = new Server(httpServer, { 
+  cors:{
+    origin:"http://localhost:5173",
+  }
+});
+
+const chatHistory = [
+
+]
 //io means pura server and socket means single user
 io.on("connection", (socket) => {
   // bulit connection, disconnection
@@ -15,10 +23,17 @@ io.on("connection", (socket) => {
     
   })
   socket.on("ai-message",async (data) =>{
-
-    const response = await generateResponse(data.prompt);
-    console.log("AI Response:", response);
-    socket.emit("ai-message-response",{response})
+    chatHistory.push({
+      role: "user",
+      parts: [{ text:data }]
+    });
+    const chats = await generateResponse(chatHistory);
+   chatHistory.push({
+    role:"model",
+    parts: [{text:chats}]
+   });
+    // on = listner , emit = event fire krna 
+    socket.emit("ai-message-response",chats)
     
   })
 });
